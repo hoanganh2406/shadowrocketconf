@@ -1,0 +1,135 @@
+
+[General]
+bypass-system = true
+skip-proxy = *.local, *.crashlytics.com
+tun-excluded-routes = 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12
+update-url = https://raw.githubusercontent.com/duyvinh09/Module_IOS/refs/heads/main/All_In_One.conf
+
+[Rule]
+AND,((DOMAIN-SUFFIX,googlevideo.com),(PROTOCOL,UDP)),REJECT
+AND,((DOMAIN,youtubei.googleapis.com),(PROTOCOL,UDP)),REJECT
+
+[URL Rewrite]
+# Chặn quảng cáo Google Video
+^https?:\/\/[\w-]+\.googlevideo\.com\/(?!(dclk_video_ads|videoplayback\?)).+&oad _ reject-200
+
+# YouTube Ads
+^https?:\/\/(www|s)\.youtube\.com\/api\/stats\/ads _ reject-200
+^https?:\/\/(www|s)\.youtube\.com\/(pagead|ptracking) _ reject-200
+^https?:\/\/s\.youtube\.com\/api\/stats\/qoe\?adcontext _ reject-200
+
+# General Video Ad request
+(^https?:\/\/[\w-]+\.googlevideo\.com\/(?!dclk_video_ads).+?)&ctier=L(&.+?),ctier,(.+) $1$2$3 302
+
+[Header Rewrite]
+http-request ^https?://api.revenuecat.com/.+/(receipts$|subscribers/?(.*?)*$) header-del x-revenuecat-etag
+http-request ^https?://api.revenuecat.com/.+/(receipts$|subscribers/?(.*?)*$) header-del X-RevenueCat-ETag
+http-request ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/user-customization-service\/v1\/customize$ header-del if-none-match
+
+[Map Local]
+^https?:\/\/[\w-]+\.googlevideo\.com\/initplayback.+&oad data-type=text data="" status-code=200
+
+[Script]
+
+#Sub-Store
+#hostname = sub.store
+Sub-Store Core = type=http-request,pattern=^https?:\/\/sub\.store\/((download)|api\/(preview|sync|(utils\/node-info))),script-path=https://github.com/sub-store-org/Sub-Store/releases/latest/download/sub-store-1.min.js,requires-body=true,timeout=120
+Sub-Store Simple = type=http-request,pattern=^https?:\/\/sub\.store,script-path=https://github.com/sub-store-org/Sub-Store/releases/latest/download/sub-store-0.min.js,requires-body=true
+Sub-Store Sync = type=cron,cronexp=0 0 * * *,wake-system=1,timeout=120,script-path=https://github.com/sub-store-org/Sub-Store/releases/latest/download/cron-sync-artifacts.min.js
+#************************************#
+
+#Youtube Premium (Search|Play Page|Short Video ||| PiP|Background Play)
+#hostname = *.googlevideo.com, youtubei.googleapis.com
+youtube.request = type=http-request,pattern=^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(browse|next|player|reel\/reel_watch_sequence|get_watch),requires-body=1,max-size=-1,binary-body-mode=1,engine=jsc,script-path=https://raw.githubusercontent.com/duyvinh09/Module_IOS/refs/heads/main/js/youtube.response.js
+youtube.response = type=http-response,pattern=^https:\/\/youtubei\.googleapis\.com\/(youtubei\/v1\/(browse|next|player|search|reel\/reel_watch_sequence|guide|account\/get_setting|get_watch))(\?(.*))?$,requires-body=1,max-size=-1,binary-body-mode=1,engine={{{script}}},script-path=https://raw.githubusercontent.com/duyvinh09/Module_IOS/refs/heads/main/js/youtube.response.js,argument="{"lyricLang":"vi","captionLang":"vi","blockUpload":true,"blockImmersive":true,"debug":false}"
+#************************************#
+
+#SpotifyPremium
+#hostname = spclient.wg.spotify.com
+spotify-json = type=http-request,pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(artistview\/v1\/artist|album-entity-view\/v2\/album)\/,requires-body=0,script-path=https://raw.githubusercontent.com/duyvinh09/Module_IOS/refs/heads/main/js/spotify-json.js
+spotify-proto = type=http-response,pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(bootstrap\/v1\/bootstrap|user-customization-service\/v1\/customize)$,requires-body=1,binary-body-mode=1,max-size=0,script-path=https://raw.githubusercontent.com/duyvinh09/Module_IOS/refs/heads/main/js/spotify-proto.js,script-update-interval=0
+#************************************#
+
+#SoundCloudGo+
+#hostname= api-mobile.soundcloud.com
+SoundCloudGo+ = type=http-response,pattern=https://api-mobile.soundcloud.com/configuration/ios,requires-body=1,script-path=https://raw.githubusercontent.com/duyvinh09/Module_IOS/refs/heads/main/js/SoundCloudGoPlus.js
+#************************************#
+
+#VSCO
+VSCO = type=http-request ^https://api.revenuecat.com/.+/(receipts$|subscribers/?(.*?)*$) script-path=https://raw.githubusercontent.com/duyvinh09/Module_IOS/refs/heads/main/js/VSCO.js, requires-body=true, timeout=60
+#************************************#
+
+#AlightMotion
+#hostname = us-central1-alight-creative.cloudfunctions.net
+AlightMotion = type=http-response,script-path=https://raw.githubusercontent.com/duyvinh09/Module_IOS/refs/heads/main/js/AlightMotion.js,pattern=^https:\/\/us-central1-alight-creative\.cloudfunctions\.net\/getAccountStatusAndLicenses,max-size=131072,requires-body=true,timeout=10,enable=true
+#************************************#
+
+#PicsArt
+#hostname = api.picsart.com
+PicsArt = type=http-request,pattern=^https:\/\/api\.picsart\.com\/gw-v2\/shop\/subscription\/apple\/purchases,script-path=https://raw.githubusercontent.com/duyvinh09/Module_IOS/refs/heads/main/js/PicsArt.js,requires-body=true,timeout=60
+PicsArtStorages = type=http-request,pattern=^https:\/\/api\.picsart\.com\/gw-v2\/cloud-storage\/v1\/me\/storages,script-path=https://raw.githubusercontent.com/duyvinh09/Module_IOS/refs/heads/main/js/PicsArtStorages.js,requires-body=true,timeout=60
+#************************************#
+
+#Wink
+#hostname = api-sub.meitu.com
+Wink = type=http-response,pattern=^https:\/\/api-sub\.meitu\.com\/v2\/user\/vip_info_by_group\.json,requires-body=1,script-path=https://raw.githubusercontent.com/duyvinh09/Module_IOS/refs/heads/main/js/WinkVipCrack.js
+#************************************#
+
+#Truecaller
+#hostname = premium*.truecaller.com
+Truecaller = type=http-response,pattern=^https:\/\/premium-[^.]+\.truecaller\.com\/v\d+\/(subscriptions\/status|products\/apple)(\?.*)?$,requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/duyvinh09/Module_IOS/refs/heads/main/js/TrueCaller.js
+#************************************#
+
+#Lightroom
+#hostname =  photos.adobe.io
+Lightroom = type=http-response,pattern=^https:\/\/photos\.adobe\.io\/v\d\/accounts,requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/duyvinh09/Module_IOS/refs/heads/main/js/lightroom.js,script-update-interval=-1
+#************************************#
+
+#Kinemaster
+#hostname =  api-account.kinemasters.com
+Kinemaster = type=http-response,pattern=^https:\/\/api-account\.kinemasters\.com\/v\d\/user\/subscribe$,requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/duyvinh09/Module_IOS/refs/heads/main/js/Kinemaster.js
+#************************************#
+
+#CamScanner
+#hostname = ap*.intsig.net
+Camscanner = requires-body=1,script-path=https://raw.githubusercontent.com/duyvinh09/Module_IOS/refs/heads/main/js/camScanner.js,type=http-response,pattern= https:\/\/(api|api-cs.*)\.intsig\.net\/purchase\/cs\/query_property\?
+#************************************#
+
+#BeautyPlus
+#hostname = api.mr.pixocial.com, newbeee-api.beautyplus.com
+BeautyPlus = type=http-response, pattern=https:\/\/(api\.mr\.pixocial\.com\/v1\/manual_unlock|newbeee-api\.beautyplus\.com\/api\/v1\/asset\/balance), script-path=https://raw.githubusercontent.com/duyvinh09/Module_IOS/refs/heads/main/js/BeautyPlus.js, requires-body=true, max-size=-1, timeout=60
+#************************************#
+
+#LocketGold
+#hostname = api.revenuecat.com, firebaseremoteconfig.googleapis.com
+revenuecat = type=http-response, pattern=^https:\/\/api\.revenuecat\.com\/.+\/(receipts$|subscribers\/[^/]+$), script-path=https://raw.githubusercontent.com/HoangAnh/Module_IOS/refs/heads/main/js/Locket_HoangAnh.js, requires-body=true, max-size=-1, timeout=60
+deleteHeader = type=http-request, pattern=^https:\/\/api\.revenuecat\.com\/.+\/(receipts|subscribers), script-path=https://raw.githubusercontent.com/duyvinh09/Module_IOS/refs/heads/main/js/deleteHeader.js, timeout=60
+locket_rc = type=http-response, pattern=^https:\/\/firebaseremoteconfig\.googleapis\.com\/v1\/projects\/locket-4252a\/.+, script-path=https://raw.githubusercontent.com/HoangAnh/Module_IOS/refs/heads/main/js/Locket_Unlocked.js, requires-body=true, max-size=-1, timeout=60
+#************************************#
+
+#RevenueCatVip
+#hostname = api.revenuecat.com
+RevenueCatVip = type=http-response, pattern=^https:\/\/api\.(revenuecat|rc-backup)\.com\/.+\/(receipts$|subscribers\/[^/]+$), script-path=https://raw.githubusercontent.com/duyvinh09/Module_IOS/refs/heads/main/js/revenuecat.js, requires-body=true, max-size=-1, timeout=60
+#RevenueCatDeleteHeader = type=http-request, pattern=^https:\/\/api\.(revenuecat|rc-backup)\.com\/.+\/(receipts|subscribers), script-path=https://raw.githubusercontent.com/duyvinh09/Module_IOS/refs/heads/main/js/deleteHeader.js, timeout=60
+#************************************#
+
+#iTunes
+#hostname = buy.itunes.apple.com
+iTunes = type=http-response, pattern=^https?:\/\/buy\.itunes\.apple\.com\/verifyReceipt$, script-path=https://raw.githubusercontent.com/duyvinh09/Module_IOS/refs/heads/main/js/iTunes.js, requires-body=true, max-size=-1, timeout=60
+#************************************#
+
+#Snow
+#hostname = user-snow-api.snow.me
+Snow = type=http-response, pattern=^https?:\/\/user-snow-api\.snow\.me\/v\d\/purchase\/subscription\/subscriber\/status, script-path=https://raw.githubusercontent.com/duyvinh09/Module_IOS/refs/heads/main/js/Snow.js, requires-body=true, max-size=-1, timeout=60
+#************************************#
+
+#Meitu
+#hostname = h5.xiuxiu.meitu.com, api.xiuxiu.meitu.com
+Meitu = type=http-response,pattern=^https?:\/\/(h5|api)\.xiuxiu\.meitu\.com\/v\d\/(h\d\/vip|vip|user)\/,requires-body=1,script-path=https://raw.githubusercontent.com/duyvinh09/Module_IOS/refs/heads/main/js/MeiTuXiuXiu.js
+#************************************#
+
+[MITM]
+ca-passphrase = Taonu24q
+ca-p12 = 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
+enable = true
+hostname = %APPEND%, *.googlevideo.com, youtubei.googleapis.com, www.youtube.com, s.youtube.com, -redirector*.googlevideo.com, premium*.truecaller.com, sub.store, api.revenuecat.com, firebaseremoteconfig.googleapis.com, api.rc-backup.com, buy.itunes.apple.com, spclient.wg.spotify.com, *spclient.spotify.com, api-mobile.soundcloud.com, api.picsart.com, us-central1-alight-creative.cloudfunctions.net, api-sub.meitu.com, photos.adobe.io, , ap*.intsig.net, api-account.kinemasters.com, api.mr.pixocial.com, newbeee-api.beautyplus.com, user-snow-api.snow.me, h5.xiuxiu.meitu.com, api.xiuxiu.meitu.com, gs-loc.apple.com, gs-loc-cn.apple.com, bluedot.is.autonavi.com, bluedot.is.autonavi.com.gds.alibabadns.com
